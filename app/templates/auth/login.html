@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Sign In — EventPulse AI{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="card-saas p-4 p-md-5">
+        <h2 class="h4 fw-bold mb-1">Welcome Back</h2>
+        <p class="text-muted small mb-4">Sign in to manage registrations and access AI tools.</p>
+
+        <form id="loginForm">
+          <div class="mb-3">
+            <label class="form-label fw-medium" for="loginEmail">Email Address</label>
+            <input type="email" class="form-control" id="loginEmail" required placeholder="student@jdcoem.ac.in">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-medium" for="loginPassword">Password</label>
+            <input type="password" class="form-control" id="loginPassword" required placeholder="Enter password">
+          </div>
+          <div id="loginError" class="alert alert-danger d-none py-2 small"></div>
+          <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">Sign In</button>
+        </form>
+
+        <div class="mt-4 pt-3 border-top small text-muted">
+          <div>Don't have an account? <a href="/register">Create one</a></div>
+          <div class="mt-2 p-2 bg-light rounded">
+            <strong>Seeded Dev Accounts:</strong><br>
+            Student: <code>student@jdcoem.ac.in</code> / <code>Student@123</code><br>
+            Admin: <code>admin@jdcoem.ac.in</code> / <code>Admin@123</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const errBox = document.getElementById("loginError");
+  errBox.classList.add("d-none");
+  try {
+    const data = await apiFetch("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({
+        email: document.getElementById("loginEmail").value,
+        password: document.getElementById("loginPassword").value,
+      }),
+    });
+    setAuthSession(data.access_token, data.user);
+    showToast("Signed in successfully!");
+    window.location.href = data.user.role === "admin" ? "/admin" : "/dashboard";
+  } catch (err) {
+    errBox.textContent = err.message;
+    errBox.classList.remove("d-none");
+  }
+});
+</script>
+{% endblock %}

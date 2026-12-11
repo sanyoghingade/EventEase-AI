@@ -1,0 +1,57 @@
+{
+  "name": "2 - Event Registration Confirmation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "registration-created",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-registration-created",
+      "name": "Webhook - Registration Created",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.body || $input.first().json;\nconst reg = payload.data || payload;\nreturn [{\n  json: {\n    to_email: reg.user_email,\n    subject: `Registration Confirmed: ${reg.event_title} (${reg.confirmation_code})`,\n    body: `Hello ${reg.user_name},\\n\\nYour seat is confirmed for '${reg.event_title}' on ${reg.event_date} at ${reg.location}.\\nConfirmation Code: ${reg.confirmation_code}\\n\\nPlease carry your college ID card.\\n- EventPulse AI, JDCOEM Nagpur`\n  }\n}];"
+      },
+      "id": "format-confirmation",
+      "name": "Format Confirmation Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@jdcoem.ac.in",
+        "toEmail": "={{ $json.to_email }}",
+        "subject": "={{ $json.subject }}",
+        "text": "={{ $json.body }}",
+        "options": {}
+      },
+      "id": "send-confirmation-email",
+      "name": "Send Confirmation Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [720, 300]
+    }
+  ],
+  "connections": {
+    "Webhook - Registration Created": {
+      "main": [
+        [{ "node": "Format Confirmation Email", "type": "main", "index": 0 }]
+      ]
+    },
+    "Format Confirmation Email": {
+      "main": [
+        [{ "node": "Send Confirmation Email", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": ["jdcoem", "registration"]
+}

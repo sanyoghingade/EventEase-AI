@@ -1,0 +1,57 @@
+{
+  "name": "4 - Admin Notification for New Registrations",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "admin-registration-alert",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-admin-alert",
+      "name": "Webhook - Admin Alert",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.body || $input.first().json;\nconst reg = payload.data || payload;\nreturn [{\n  json: {\n    subject: `[Admin Alert] New Registration for ${reg.event_title}`,\n    text: `Student: ${reg.user_name} (${reg.user_email})\\nEvent: ${reg.event_title} (ID #${reg.event_id})\\nConfirmation Code: ${reg.confirmation_code}`\n  }\n}];"
+      },
+      "id": "format-admin-alert",
+      "name": "Format Admin Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "system@jdcoem.ac.in",
+        "toEmail": "admin@jdcoem.ac.in",
+        "subject": "={{ $json.subject }}",
+        "text": "={{ $json.text }}",
+        "options": {}
+      },
+      "id": "send-admin-email",
+      "name": "Notify Event Admin",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [720, 300]
+    }
+  ],
+  "connections": {
+    "Webhook - Admin Alert": {
+      "main": [
+        [{ "node": "Format Admin Alert", "type": "main", "index": 0 }]
+      ]
+    },
+    "Format Admin Alert": {
+      "main": [
+        [{ "node": "Notify Event Admin", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": ["jdcoem", "admin"]
+}

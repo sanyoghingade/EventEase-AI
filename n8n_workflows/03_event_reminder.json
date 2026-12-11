@@ -1,0 +1,72 @@
+{
+  "name": "3 - Event Reminder Before Event",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 24 }]
+        }
+      },
+      "id": "schedule-daily-reminder",
+      "name": "Schedule - Every 24 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.APP_BASE_URL || 'http://host.docker.internal:5000' }}/api/events?status=upcoming",
+        "options": {}
+      },
+      "id": "fetch-upcoming-events",
+      "name": "Fetch Upcoming Events from Flask API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const events = $input.first().json.events || [];\nconst now = new Date();\nconst next48h = new Date(now.getTime() + 48 * 60 * 60 * 1000);\nconst upcomingSoon = events.filter(ev => {\n  const d = new Date(`${ev.event_date}T${ev.start_time}:00`);\n  return d >= now && d <= next48h;\n});\nreturn upcomingSoon.map(ev => ({\n  json: {\n    event_id: ev.id,\n    title: ev.title,\n    event_date: ev.event_date,\n    start_time: ev.start_time,\n    location: ev.location,\n    reminder_text: `Reminder: '${ev.title}' starts on ${ev.event_date} at ${ev.start_time} (${ev.location}).`\n  }\n}));"
+      },
+      "id": "filter-due-reminders",
+      "name": "Filter Events Within 48 Hours",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "reminders@jdcoem.ac.in",
+        "toEmail": "students-announce@jdcoem.ac.in",
+        "subject": "=Upcoming Event Reminder: {{ $json.title }}",
+        "text": "={{ $json.reminder_text }}",
+        "options": {}
+      },
+      "id": "send-reminder-email",
+      "name": "Send Event Reminder Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [920, 300]
+    }
+  ],
+  "connections": {
+    "Schedule - Every 24 Hours": {
+      "main": [
+        [{ "node": "Fetch Upcoming Events from Flask API", "type": "main", "index": 0 }]
+      ]
+    },
+    "Fetch Upcoming Events from Flask API": {
+      "main": [
+        [{ "node": "Filter Events Within 48 Hours", "type": "main", "index": 0 }]
+      ]
+    },
+    "Filter Events Within 48 Hours": {
+      "main": [
+        [{ "node": "Send Event Reminder Email", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": ["jdcoem", "reminders"]
+}

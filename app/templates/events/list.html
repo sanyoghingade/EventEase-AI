@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Explore Events — EventPulse AI{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+    <div>
+      <h1 class="h2 fw-bold mb-1">Campus Event Directory</h1>
+      <p class="text-muted mb-0" id="eventsCountLabel">Loading events...</p>
+    </div>
+    <a href="/ai-assistant" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-stars me-1"></i>Get AI Recommendations
+    </a>
+  </div>
+
+  <div class="card-saas p-3 mb-4">
+    <form id="eventFilterForm" class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <input type="text" class="form-control" id="filterSearch" placeholder="Search by title, venue, or tag...">
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" id="filterCategory">
+          <option value="">All Categories</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select class="form-select" id="filterStatus">
+          <option value="">All Statuses</option>
+          <option value="upcoming">Upcoming</option>
+          <option value="ongoing">Ongoing</option>
+          <option value="completed">Completed</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-primary">Filter</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="eventsCatalogGrid" class="row g-4"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/events.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  await loadCategoryOptions("filterCategory");
+  await loadEventsCatalog();
+  document.getElementById("eventFilterForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    loadEventsCatalog();
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: smart-ai-event-management-system
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && flask --app run.py init-db
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120 run:app
+    healthCheckPath: /health
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: MCP_ADMIN_TOKEN
+        generateValue: true
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: LLM_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: N8N_ENABLED
+        value: "false"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: event-management-db
+          property: connectionString
+
+databases:
+  - name: event-management-db
+    plan: free
+    databaseName: event_management
+    user: event_admin

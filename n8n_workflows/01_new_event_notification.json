@@ -1,0 +1,57 @@
+{
+  "name": "1 - New Event Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "event-created",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-event-created",
+      "name": "Webhook - Event Created",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.body || $input.first().json;\nconst ev = payload.data || payload;\nreturn [{\n  json: {\n    subject: `New Campus Event: ${ev.title}`,\n    message: `Event '${ev.title}' is scheduled on ${ev.event_date} at ${ev.start_time} (${ev.location}). Capacity: ${ev.capacity} seats.`,\n    event_id: ev.id,\n    category: ev.category ? ev.category.name : 'General'\n  }\n}];"
+      },
+      "id": "format-event-announcement",
+      "name": "Format Announcement Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "events@jdcoem.ac.in",
+        "toEmail": "students-announce@jdcoem.ac.in",
+        "subject": "={{ $json.subject }}",
+        "text": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "send-announcement-email",
+      "name": "Send Student Announcement Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [720, 300]
+    }
+  ],
+  "connections": {
+    "Webhook - Event Created": {
+      "main": [
+        [{ "node": "Format Announcement Message", "type": "main", "index": 0 }]
+      ]
+    },
+    "Format Announcement Message": {
+      "main": [
+        [{ "node": "Send Student Announcement Email", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": ["jdcoem", "events"]
+}

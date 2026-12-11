@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Event Details — EventPulse AI{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="mb-3">
+    <a href="/events" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Back to Events</a>
+  </div>
+  <div id="eventDetailContainer">
+    <div class="text-center py-5 text-muted">Loading event details...</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/events.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  loadEventDetail({{ event_id }});
+});
+</script>
+{% endblock %}

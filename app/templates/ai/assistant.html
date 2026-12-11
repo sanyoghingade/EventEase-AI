@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}AI &amp; RAG Studio — EventPulse AI{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+    <div>
+      <h1 class="h2 fw-bold mb-1">AI Event Assistant &amp; RAG Studio</h1>
+      <p class="text-muted mb-0">Generate event descriptions, get interest-based recommendations, and query event PDFs with FAISS RAG.</p>
+    </div>
+    <div id="aiProviderBadge">
+      <span class="badge badge-soft-secondary px-3 py-2">Checking AI Provider...</span>
+    </div>
+  </div>
+
+  <div id="aiAuthWarning" class="alert alert-warning d-none">
+    Please <a href="/login" class="alert-link">sign in</a> to run AI generation, recommendations, and RAG document queries.
+  </div>
+
+  <ul class="nav nav-pills mb-4 gap-2" id="aiStudioTabs" role="tablist">
+    <li class="nav-item">
+      <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabAssistant" type="button">
+        <i class="bi bi-stars me-1"></i>Event Planning Assistant
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabGenerator" type="button">
+        <i class="bi bi-magic me-1"></i>Description &amp; Tag Generator
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabRag" type="button">
+        <i class="bi bi-file-earmark-richtext me-1"></i>RAG Document Chatbot
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content">
+    <!-- Tab 1: Planning Chat & Recommendations -->
+    <div class="tab-pane fade show active" id="tabAssistant">
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <div class="card-saas p-4">
+            <h5 class="fw-bold mb-3">Ask EventPulse AI Assistant</h5>
+            <div id="assistantChatWindow" class="chat-window mb-3">
+              <div class="chat-bubble chat-bubble-ai">
+                Hello! Ask me about upcoming JDCOEM events, seat availability, or tips for planning a campus hackathon or workshop.
+              </div>
+            </div>
+            <form id="assistantChatForm" class="d-flex gap-2">
+              <input type="text" class="form-control" id="assistantInput" placeholder="e.g., Which AI workshops have open seats?" required>
+              <button type="submit" class="btn btn-primary px-4">Send</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="card-saas p-4">
+            <h5 class="fw-bold mb-3">AI Event Recommender</h5>
+            <form id="recommendForm" class="mb-3">
+              <label class="form-label small fw-medium">Your Interests</label>
+              <div class="input-group">
+                <input type="text" class="form-control" id="recommendInterestsInput" placeholder="AI, Python, Docker, Hackathon">
+                <button class="btn btn-outline-primary" type="submit">Recommend</button>
+              </div>
+            </form>
+            <div id="recommendResults" class="vstack gap-2 small text-muted">
+              Enter your interests to rank matching upcoming events using TF-IDF similarity.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Description & Tag Generator -->
+    <div class="tab-pane fade" id="tabGenerator">
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <div class="card-saas p-4">
+            <h5 class="fw-bold mb-3">Generate Event Copy &amp; Tags</h5>
+            <form id="descGenForm">
+              <div class="mb-3">
+                <label class="form-label small fw-medium">Event Title</label>
+                <input type="text" class="form-control" id="genTitle" required placeholder="e.g., Hands-on Agentic AI Workshop">
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-medium">Category / Theme</label>
+                <input type="text" class="form-control" id="genCategory" placeholder="AI & Machine Learning">
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-medium">Location</label>
+                <input type="text" class="form-control" id="genLocation" placeholder="Auditorium Block A, JDCOEM">
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-medium">Key Highlights</label>
+                <textarea class="form-control" id="genHighlights" rows="3" placeholder="RAG with FAISS, n8n webhooks, live coding"></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Generate with AI</button>
+            </form>
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <div class="card-saas p-4 h-100">
+            <h5 class="fw-bold mb-3">Generated Output</h5>
+            <div id="genOutputBox" class="text-muted small">
+              Fill out the form and click "Generate with AI" to create a polished event description, tags, and category suggestion.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: RAG Document Chatbot (Wired in Phase 8) -->
+    <div class="tab-pane fade" id="tabRag">
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="card-saas p-4">
+            <h5 class="fw-bold mb-3">Upload Event Documents</h5>
+            <form id="ragUploadForm" class="mb-3">
+              <input type="file" class="form-control mb-2" id="ragFileInput" accept=".pdf,.txt,.md" required>
+              <button type="submit" class="btn btn-primary w-100 btn-sm">Upload &amp; Index in FAISS</button>
+            </form>
+            <h6 class="small fw-bold text-uppercase text-muted mt-4 mb-2">Indexed Documents</h6>
+            <div id="ragDocsList" class="vstack gap-2 small text-muted">Loading documents...</div>
+          </div>
+        </div>
+        <div class="col-lg-8">
+          <div class="card-saas p-4">
+            <h5 class="fw-bold mb-3">Ask Questions Grounded in Uploaded Docs</h5>
+            <div id="ragChatWindow" class="chat-window mb-3">
+              <div class="chat-bubble chat-bubble-ai">
+                Upload a PDF/TXT event guideline or ask a question about indexed college event documents!
+              </div>
+            </div>
+            <form id="ragChatForm" class="d-flex gap-2">
+              <input type="text" class="form-control" id="ragInput" placeholder="e.g., What are the hackathon team rules or submission deadline?" required>
+              <button type="submit" class="btn btn-primary px-4">Ask RAG</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/ai.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard — EventPulse AI{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1 class="h2 fw-bold mb-1">Student Dashboard</h1>
+      <p class="text-muted mb-0">Manage your event registrations, profile, and AI-matched recommendations.</p>
+    </div>
+    <a href="/events" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>Browse Events</a>
+  </div>
+
+  <div id="dashAuthNotice" class="alert alert-warning d-none">
+    Please <a href="/login" class="alert-link">sign in</a> to view your dashboard and registrations.
+  </div>
+
+  <div id="dashContent" class="row g-4 d-none">
+    <div class="col-lg-8">
+      <div class="card-saas p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-ticket-detailed me-2 text-primary"></i>My Registrations</h5>
+        <div id="myRegistrationsList" class="vstack gap-3">
+          <div class="text-muted small">Loading registrations...</div>
+        </div>
+      </div>
+
+      <div class="card-saas p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="bi bi-stars me-2 text-primary"></i>Recommended For You</h5>
+          <button class="btn btn-outline-primary btn-sm" id="refreshRecsBtn">Refresh AI Picks</button>
+        </div>
+        <div id="recommendedEventsBox" class="small text-muted">
+          Click "Refresh AI Picks" or update your interests to load personalized recommendations.
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card-saas p-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-person-gear me-2 text-primary"></i>My Profile &amp; Interests</h5>
+        <form id="profileForm">
+          <div class="mb-3">
+            <label class="form-label small fw-medium">Full Name</label>
+            <input type="text" class="form-control" id="profName" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-medium">Department</label>
+            <input type="text" class="form-control" id="profDept">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-medium">Interests (comma-separated)</label>
+            <input type="text" class="form-control" id="profInterests" placeholder="AI, Python, Cloud, Hackathon">
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Save Profile</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadDashboard() {
+  if (!getToken()) {
+    document.getElementById("dashAuthNotice").classList.remove("d-none");
+    return;
+  }
+  document.getElementById("dashContent").classList.remove("d-none");
+  try {
+    const meData = await apiFetch("/api/auth/me");
+    const u = meData.user;
+    document.getElementById("profName").value = u.full_name || "";
+    document.getElementById("profDept").value = u.department || "";
+    document.getElementById("profInterests").value = (u.interests || []).join(", ");
+
+    const regData = await apiFetch("/api/my-registrations");
+    const listEl = document.getElementById("myRegistrationsList");
+    const regs = regData.registrations || [];
+    if (!regs.length) {
+      listEl.innerHTML = `<div class="text-muted small">You have not registered for any events yet.</div>`;
+    } else {
+      listEl.innerHTML = regs.map((r) => {
+        const isCancelled = r.status === "cancelled";
+        return `
+          <div class="border rounded-3 p-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+            <div>
+              <div class="fw-semibold">${escapeHtml(r.event?.title || "Event")}</div>
+              <div class="small text-muted">
+                ${escapeHtml(r.event?.event_date || "")} &middot; ${escapeHtml(r.event?.location || "")}
+                &middot; Code: <code>${escapeHtml(r.confirmation_code)}</code>
+              </div>
+              <span class="badge ${isCancelled ? "badge-soft-warning" : "badge-soft-success"} mt-1">${escapeHtml(r.status)}</span>
+            </div>
+            <div class="d-flex gap-2">
+              <a href="/events/${r.event_id}" class="btn btn-outline-secondary btn-sm">Details</a>
+              ${!isCancelled ? `<button class="btn btn-outline-danger btn-sm" onclick="cancelReg(${r.id})">Cancel</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+async function cancelReg(regId) {
+  try {
+    await apiFetch(`/api/registrations/${regId}`, { method: "DELETE" });
+    showToast("Registration cancelled.");
+    loadDashboard();
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+async function loadRecommendations() {
+  const box = document.getElementById("recommendedEventsBox");
+  box.innerHTML = "Generating recommendations...";
+  try {
+    const interests = document.getElementById("profInterests").value;
+    const data = await apiFetch("/api/ai/recommend-events", {
+      method: "POST",
+      body: JSON.stringify({ interests }),
+    });
+    const recs = data.recommendations || [];
+    const modeTag = data.is_demo_mode
+      ? `<span class="badge badge-soft-warning mb-2">Demo Mode (No LLM API Key)</span>`
+      : `<span class="badge badge-soft-success mb-2">Live AI (${escapeHtml(data.provider_used)})</span>`;
+
+    if (!recs.length) {
+      box.innerHTML = `${modeTag}<div class="text-muted">No matching upcoming events found right now.</div>`;
+      return;
+    }
+    box.innerHTML = modeTag + recs.map((r) => `
+      <div class="border rounded-3 p-3 mb-2">
+        <div class="d-flex justify-content-between align-items-center">
+          <a href="/events/${r.event.id}" class="fw-semibold text-decoration-none">${escapeHtml(r.event.title)}</a>
+          <span class="badge badge-soft-primary">Score: ${r.match_score ?? "-"}</span>
+        </div>
+        <div class="small text-muted mt-1">${escapeHtml(r.reason)}</div>
+      </div>
+    `).join("");
+  } catch (err) {
+    box.innerHTML = `<div class="text-muted">AI recommendations will become active once Phase 7 AI routes are enabled (${escapeHtml(err.message)}).</div>`;
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadDashboard();
+  document.getElementById("refreshRecsBtn").addEventListener("click", loadRecommendations);
+  document.getElementById("profileForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const data = await apiFetch("/api/auth/profile", {
+        method: "PUT",
+        body: JSON.stringify({
+          full_name: document.getElementById("profName").value,
+          department: document.getElementById("profDept").value,
+          interests: document.getElementById("profInterests").value,
+        }),
+      });
+      setAuthSession(getToken(), data.user);
+      showToast("Profile updated!");
+    } catch (err) {
+      showToast(err.message, "danger");
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,17 @@
+{
+  "agent": {
+    "name": "jdcoem-event-assistant",
+    "description": "OpenClaw practical assistant for JDCOEM Smart AI-Powered Event Management System",
+    "skills": ["./SKILL.md"]
+  },
+  "mcpServers": {
+    "event-management": {
+      "command": "python",
+      "args": ["app/mcp/server.py"],
+      "env": {
+        "FLASK_ENV": "development",
+        "MCP_ADMIN_TOKEN": "${MCP_ADMIN_TOKEN}"
+      }
+    }
+  }
+}
